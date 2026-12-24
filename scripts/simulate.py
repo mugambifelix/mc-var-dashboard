@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import yfinance as yf
-
+yf.set_tz_cache_location("/tmp/yf_cache")
 
 def load_prices(tickers: list[str], start: str, csv_path: Path) -> pd.DataFrame:
     if csv_path.exists():
@@ -15,7 +15,7 @@ def load_prices(tickers: list[str], start: str, csv_path: Path) -> pd.DataFrame:
         if len(available) == len(tickers):
             return df[tickers].loc[start:].ffill().dropna()
 
-    raw = yf.download(tickers, start=start, auto_adjust=True, progress=False)
+    raw = yf.download(tickers, start=start, auto_adjust=True,progress=False, threads=False)
     close = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
     return close.ffill().dropna()
 
@@ -59,11 +59,20 @@ def run_scenario(
     sim_log_rets = (mu_daily - 0.5 * sigma_daily ** 2) + shocks
     cum_rets = np.exp(sim_log_rets.sum(axis=1)) - 1.0
     port_rets = cum_rets @ weights
+    Port_rets = np.asarray(port_rets, dtype=float)
+    Port_rets = port_rets[np.isfinite(port_rets)]
+    if port_rets.size == 0:
+        raise RuntimeError(f”No finite simulated returns for shock={shock}”)
+
+
 
     losses = -port_rets
     var_95 = float(np.percentile(losses, 95))
     tail = losses[losses >= var_95]
     es_95 = float(tail.mean() if len(tail) else var_95)
+    
+    
+    
 
     counts, edges = np.histogram(port_rets * 100.0, bins=40)
     labels = [f"{edges[i]:.1f}%" for i in range(len(counts))]
