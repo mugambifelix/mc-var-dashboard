@@ -62,7 +62,9 @@ def run_scenario(
     Port_rets = np.asarray(port_rets, dtype=float)
     Port_rets = port_rets[np.isfinite(port_rets)]
     if port_rets.size == 0:
-        raise RuntimeError(f”No finite simulated returns for shock={shock}”)
+            raise RuntimeError("No finite simulated returns for shock="+ str (shock))
+
+
 
 
 
